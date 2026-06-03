@@ -1,6 +1,6 @@
 """
-AI Resume Parser - Streamlit Web Application
-Extract and analyze resume information from multiple PDF files.
+AI Resume Parser Pro - Cinematic AI Dashboard
+Advanced AI-powered resume parsing and analysis system
 """
 
 import streamlit as st
@@ -10,6 +10,7 @@ import spacy
 import re
 import os
 import io
+import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -18,58 +19,65 @@ from typing import Dict, List, Optional
 # ============================================================================
 
 st.set_page_config(
-    page_title="AI Resume Parser",
-    page_icon="📄",
+    page_title="AI Resume Parser Pro",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for modern UI
-st.markdown("""
-    <style>
-    .main {
-        padding: 0rem 0rem;
-    }
-    .stMetric {
-        background-color: #f0f2f6;
-        padding: 10px;
-        border-radius: 5px;
-    }
-    .header-container {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 40px;
-        border-radius: 10px;
-        color: white;
-        text-align: center;
-        margin-bottom: 30px;
-    }
-    .header-container h1 {
-        margin: 0;
-        font-size: 2.5rem;
-    }
-    .header-container p {
-        margin: 10px 0 0 0;
-        font-size: 1.1rem;
-        opacity: 0.9;
-    }
-    .success-box {
-        background-color: #d4edda;
-        border: 1px solid #c3e6cb;
-        color: #155724;
-        padding: 15px;
-        border-radius: 5px;
-        margin: 10px 0;
-    }
-    .error-box {
-        background-color: #f8d7da;
-        border: 1px solid #f5c6cb;
-        color: #721c24;
-        padding: 15px;
-        border-radius: 5px;
-        margin: 10px 0;
-    }
-    </style>
-    """, unsafe_allow_html=True)
+st.markdown(r"""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap');
+    :root{--primary:#00d9ff;--secondary:#9945ff;--accent:#00ffd5;--bg-dark:#050615;--text-primary:#ffffff;--text-secondary:#a0aec0;--border-color:rgba(0,217,255,0.08)}
+
+    html,body,[data-testid="stAppViewContainer"]{background:#050615;color:var(--text-primary);font-family:'Inter',sans-serif}
+    .bg-anim{position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(120deg,rgba(0,217,255,0.02),rgba(153,69,255,0.02),rgba(0,255,213,0.01));background-size:300% 300%;animation:gradientShift 14s ease infinite}
+    @keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+    /* Particles canvas layer */
+    .particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0.12}
+
+    /* Glass cards */
+    .glass-card{background:linear-gradient(180deg,rgba(26,31,58,0.6),rgba(31,27,71,0.35));border:1px solid var(--border-color);border-radius:16px;padding:20px;backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(0,0,0,0.45);transition:transform .28s,box-shadow .28s}
+    .glass-card:hover{transform:translateY(-6px);box-shadow:0 18px 60px rgba(0,217,255,0.12),0 6px 24px rgba(0,0,0,0.6)}
+
+    /* Hero */
+    .hero-container{padding:56px;border-radius:18px;margin-bottom:34px;text-align:center;border:1px solid var(--border-color);backdrop-filter:blur(10px)}
+    .hero-title{font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:3.2rem;color:transparent;background:linear-gradient(90deg,var(--primary),var(--secondary),var(--accent));-webkit-background-clip:text;background-clip:text;animation:float 4s ease-in-out infinite}
+    .hero-sub{color:var(--text-secondary);margin-top:10px;font-size:1.05rem}
+
+    /* Upload area styling */
+    .upload-area{border-radius:16px;padding:36px;border:2px dashed rgba(0,217,255,0.14);transition:all .28s;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .upload-area:hover{box-shadow:0 12px 40px rgba(0,217,255,0.08);border-color:var(--accent)}
+    .upload-cta{font-size:1.1rem;color:var(--text-secondary);margin-top:10px}
+
+    /* Spinner */
+    .custom-spinner{width:72px;height:72px;border-radius:50%;display:inline-block;position:relative}
+    .custom-spinner:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--primary),var(--secondary),var(--accent));filter:blur(10px);opacity:.9;animation:spin 1.6s linear infinite}
+    .spinner-core{width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#081124,#0f1530);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+    /* Dataframe tweaks */
+    [data-testid="stDataFrame"]{background:transparent!important;border-radius:12px!important}
+
+    /* Footer */
+    .footer{padding:30px;border-top:1px solid var(--border-color);margin-top:48px;color:var(--text-secondary);text-align:center}
+
+    /* Button hover */
+    .stButton>button:hover{transform:translateY(-3px);box-shadow:0 14px 50px rgba(0,217,255,0.12)}
+
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+</style>
+
+<div class="bg-anim"></div>
+<canvas class="particles" id="particlesCanvas"></canvas>
+
+<script>
+// Simple particle animation for background
+const canvas=document.getElementById('particlesCanvas');if(canvas){const ctx=canvas.getContext('2d');let w=canvas.width=innerWidth,h=canvas.height=innerHeight;window.addEventListener('resize',()=>{w=canvas.width=innerWidth;h=canvas.height=innerHeight});const ps=[];for(let i=0;i<90;i++)ps.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.6+0.3,dx:(Math.random()-0.5)*0.4,dy:(Math.random()-0.5)*0.4,a:Math.random()*0.6});function loop(){ctx.clearRect(0,0,w,h);ps.forEach(p=>{p.x+=p.dx;p.y+=p.dy;if(p.x<0)p.x=w; if(p.x>w)p.x=0; if(p.y<0)p.y=h; if(p.y>h)p.y=0;ctx.beginPath();ctx.fillStyle='rgba(0,217,255,'+p.a+')';ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});requestAnimationFrame(loop)}loop();}
+</script>
+""", unsafe_allow_html=True)
+
 
 # ============================================================================
 # BACKEND FUNCTIONS - Resume Processing
@@ -81,8 +89,8 @@ def load_spacy_model():
     try:
         return spacy.load("en_core_web_sm")
     except OSError:
-        st.warning("Downloading spaCy model...")
-        os.system("python -m spacy download en_core_web_sm")
+        with st.spinner("🔄 Downloading spaCy model... This happens only once"):
+            os.system("python -m spacy download en_core_web_sm")
         return spacy.load("en_core_web_sm")
 
 # Initialize spaCy
@@ -265,152 +273,273 @@ def parse_resume(pdf_file, file_name: str) -> Optional[Dict]:
     return parsed_data
 
 # ============================================================================
-# STREAMLIT UI
+# STREAMLIT UI - CINEMATIC DARK DASHBOARD
 # ============================================================================
 
-# Header
+# ===== HERO SECTION =====
 st.markdown("""
-    <div class="header-container">
-        <h1>🎯 AI Resume Parser</h1>
-        <p>Extract and analyze resume information from multiple PDF files</p>
+<div class="hero-container">
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:18px">
+        <div style="width:72px;height:72px;border-radius:16px;background:linear-gradient(135deg,#00112255,#00224433);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,0.5)">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z" fill="#00d9ff"/></svg>
+        </div>
     </div>
-    """, unsafe_allow_html=True)
+    <div class="hero-title">⚡ AI Resume Parser Pro</div>
+    <div class="hero-sub">Cinematic AI-Powered Recruitment Platform</div>
+    <div style="margin-top:14px;color:var(--text-secondary);max-width:760px;margin-left:auto;margin-right:auto">Advanced resume parsing powered by machine learning • Extract insights in seconds • Designed for portfolio demos and startup showcases</div>
+</div>
+""", unsafe_allow_html=True)
 
-# Sidebar Configuration
+# ===== SIDEBAR CONFIGURATION =====
 with st.sidebar:
-    st.header("⚙️ Configuration")
+    st.markdown("---")
+    st.subheader("⚙️  System Configuration")
     st.markdown("---")
     
     max_files = st.slider(
-        "Maximum files to upload",
+        "📊 Max files to process",
         min_value=1,
         max_value=20,
         value=5,
-        help="Limit the number of files to process"
+        help="Limit files for optimal performance"
     )
     
     st.markdown("---")
-    st.subheader("📊 About")
-    st.info(
-        "This app extracts key information from resumes including:\n"
-        "• Candidate Name\n"
-        "• Email & Phone\n"
-        "• Technical Skills\n"
-        "• Education\n"
-        "• Resume Score (0-100)"
-    )
+    st.subheader("🎯 Features")
+    st.markdown("""
+    ✨ **What this system extracts:**
+    - 👤 Candidate Name (NLP-powered)
+    - 📧 Email & Phone Detection
+    - 🛠️ Technical Skills (50+ database)
+    - 🎓 Education & Qualifications
+    - ⭐ AI Resume Score (0-100)
+    - 📊 Advanced Analytics
+    """)
     
     st.markdown("---")
-    st.subheader("📝 Instructions")
-    st.markdown(
-        "1. Upload PDF resumes\n"
-        "2. Click 'Parse Resumes' button\n"
-        "3. View results in the table\n"
-        "4. Download as CSV"
-    )
+    st.subheader("📖 Quick Guide")
+    st.markdown("""
+    **Step 1:** Upload PDF resumes
+    **Step 2:** Click "Parse Resumes"
+    **Step 3:** View AI-generated insights
+    **Step 4:** Download results
+    """)
+    
+    st.markdown("---")
+    st.subheader("🔧 System Info")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.caption("🤖 AI Engine: spaCy")
+    with col2:
+        st.caption("📚 Skills DB: 50+")
 
-# Main Content
+# ===== MAIN UPLOAD SECTION =====
+st.markdown("<br>", unsafe_allow_html=True)
+
 col1, col2 = st.columns([3, 1])
 
 with col1:
-    st.subheader("📤 Upload Resumes")
+    st.markdown("""
+    <div style="margin-bottom: 12px; display:flex;align-items:center;justify-content:space-between">
+      <h3 style="color: #00d9ff; font-size: 1.2rem; margin: 0;">📤 Upload & Parse</h3>
+      <div style="color:var(--text-secondary);font-size:0.95rem">Max: {max_files}</div>
+    </div>
+    """.format(max_files=max_files), unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="upload-area glass-card">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none"><path d="M12 2L12 13" stroke="#00d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12L12 5L19 12" stroke="#9945ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 16v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2" stroke="#00ffd5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="upload-cta">Drag & drop PDF resumes here, or click to browse</div>
+    </div>
+    """, unsafe_allow_html=True)
+
     uploaded_files = st.file_uploader(
-        "Select PDF files to parse",
+        "Upload resumes",
         type=["pdf"],
         accept_multiple_files=True,
-        help=f"Upload up to {max_files} PDF files"
+        help=f"Upload up to {max_files} high-quality PDF resumes",
+        label_visibility="collapsed"
     )
 
 with col2:
-    st.subheader("📈 Statistics")
+    st.markdown("<br>", unsafe_allow_html=True)
     if uploaded_files:
-        st.metric("Files Selected", len(uploaded_files) if len(uploaded_files) <= max_files else max_files)
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-number">{min(len(uploaded_files), max_files)}</div>
+            <div class="stat-label">Files Ready</div>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-number">0</div>
+            <div class="stat-label">Files Selected</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-st.markdown("---")
+st.markdown("<br>", unsafe_allow_html=True)
 
-# Process Button and Results
+# ===== PARSE BUTTON & PROCESSING =====
 if uploaded_files:
-    col1, col2, col3 = st.columns([2, 2, 2])
+    col1, col2, col3, col4 = st.columns([2, 2, 2, 1])
     
     with col1:
-        parse_button = st.button("🚀 Parse Resumes", use_container_width=True, type="primary")
+        parse_button = st.button(
+            "🚀 Parse Resumes", 
+            use_container_width=True, 
+            type="primary",
+            key="parse_btn"
+        )
     
     with col2:
         if "parsed_resumes" in st.session_state and st.session_state.parsed_resumes:
-            st.button("🔄 Clear Results", use_container_width=True)
+            reset_button = st.button("🔄 Clear Results", use_container_width=True, key="reset_btn")
+            if reset_button:
+                st.session_state.parsed_resumes = []
+                st.session_state.errors = []
+                st.rerun()
+    
+    with col3:
+        if "parsed_resumes" in st.session_state and st.session_state.parsed_resumes:
+            st.button("💾 Auto Export CSV", use_container_width=True, disabled=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
     
     if parse_button:
         files_to_process = uploaded_files[:max_files]
         
         if len(files_to_process) > 0:
-            progress_bar = st.progress(0)
-            status_text = st.empty()
+            # Animated progress section
+            st.markdown("""
+            <div style="margin: 30px 0;display:flex;gap:14px;align-items:center;">
+                <div style="display:flex;align-items:center;gap:14px">
+                  <div class="custom-spinner"><div class="spinner-core"></div></div>
+                  <div style="color:#00d9ff;font-weight:600;font-size:1.05rem">⚡ Processing Resumes...</div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            progress_container = st.container()
+            status_container = st.container()
             
             parsed_resumes = []
             errors = []
             
-            for idx, uploaded_file in enumerate(files_to_process):
-                # Update progress
-                progress = (idx + 1) / len(files_to_process)
-                progress_bar.progress(progress)
-                status_text.text(f"Processing {idx + 1}/{len(files_to_process)}: {uploaded_file.name}")
+            with progress_container:
+                progress_bar = st.progress(0)
                 
-                try:
-                    # Parse resume
-                    with st.spinner(f"Extracting data from {uploaded_file.name}..."):
-                        parsed_data = parse_resume(uploaded_file, uploaded_file.name)
+                for idx, uploaded_file in enumerate(files_to_process):
+                    progress = (idx + 1) / len(files_to_process)
+                    progress_bar.progress(progress)
                     
-                    if parsed_data:
-                        parsed_resumes.append(parsed_data)
-                    else:
-                        errors.append(f"Could not extract text from {uploaded_file.name}")
-                
-                except Exception as e:
-                    errors.append(f"Error processing {uploaded_file.name}: {str(e)}")
+                    with status_container:
+                        st.markdown(f"""
+                        <div style="padding: 10px; background: rgba(0, 217, 255, 0.05); border-radius: 8px; margin-bottom: 10px;">
+                            <p style="margin: 0; color: #00d9ff; font-weight: 500;">
+                            📄 Processing: <span style="color: #9945ff;">{uploaded_file.name}</span> 
+                            <span style="color: #a0aec0;">({idx + 1}/{len(files_to_process)})</span>
+                            </p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    try:
+                        with st.spinner(f"🔍 Extracting data..."):
+                                parsed_data = parse_resume(uploaded_file, uploaded_file.name)
+                        
+                        if parsed_data:
+                            parsed_resumes.append(parsed_data)
+                        else:
+                            errors.append(f"Could not extract text from {uploaded_file.name}")
+                    
+                    except Exception as e:
+                        errors.append(f"Error processing {uploaded_file.name}: {str(e)}")
             
             # Store in session state
             st.session_state.parsed_resumes = parsed_resumes
             st.session_state.errors = errors
             
-            # Clear progress indicators
-            progress_bar.empty()
-            status_text.empty()
+            st.markdown("<br>", unsafe_allow_html=True)
             
-            # Show results
+            # Success notification
             if parsed_resumes:
-                st.success(f"✅ Successfully parsed {len(parsed_resumes)} resume(s)!")
+                st.markdown(f"""
+                <div style="
+                    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(0, 217, 255, 0.1) 100%);
+                    border: 1px solid rgba(16, 185, 129, 0.5);
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin-bottom: 30px;
+                ">
+                    <h3 style="color: #10b981; margin: 0 0 10px 0;">✅ Success!</h3>
+                    <p style="color: #a0aec0; margin: 0;">Successfully parsed <span style="color: #10b981; font-weight: 600;">{len(parsed_resumes)}</span> resume(s)</p>
+                </div>
+                """, unsafe_allow_html=True)
                 
-                # Create DataFrame
+                # ===== ANALYTICS DASHBOARD =====
                 df_results = pd.DataFrame(parsed_resumes)
                 
-                # Display statistics
-                st.subheader("📊 Summary Statistics")
-                col1, col2, col3, col4 = st.columns(4)
+                st.markdown("""
+                <h2 style="color: #00d9ff; font-size: 1.8rem; margin-top: 24px; margin-bottom: 20px;">📊 Analytics Dashboard</h2>
+                """, unsafe_allow_html=True)
+                
+                # Statistics cards
+                col1, col2, col3, col4, col5 = st.columns(5)
                 
                 with col1:
                     avg_score = df_results["Resume Score"].mean()
-                    st.metric("Average Score", f"{avg_score:.1f}/100")
+                    st.markdown(f"""
+                    <div class="stat-card">
+                        <div class="stat-number">{avg_score:.0f}</div>
+                        <div class="stat-label">Avg Score</div>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
                 with col2:
                     with_email = (df_results["Email"] != "Not Found").sum()
-                    st.metric("Emails Found", f"{with_email}/{len(df_results)}")
+                    st.markdown(f"""
+                    <div class="stat-card">
+                        <div class="stat-number">{with_email}</div>
+                        <div class="stat-label">Emails Found</div>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
                 with col3:
                     with_phone = (df_results["Phone"] != "Not Found").sum()
-                    st.metric("Phones Found", f"{with_phone}/{len(df_results)}")
+                    st.markdown(f"""
+                    <div class="stat-card">
+                        <div class="stat-number">{with_phone}</div>
+                        <div class="stat-label">Phones Found</div>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
                 with col4:
                     avg_skills = df_results["Skills"].apply(
                         lambda x: len(x.split(", ")) if x != "Not Found" else 0
                     ).mean()
-                    st.metric("Avg Skills", f"{avg_skills:.1f}")
+                    st.markdown(f"""
+                    <div class="stat-card">
+                        <div class="stat-number">{avg_skills:.1f}</div>
+                        <div class="stat-label">Avg Skills</div>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
-                st.markdown("---")
+                with col5:
+                    education_count = (df_results["Education"] != "Not Found").sum()
+                    st.markdown(f"""
+                    <div class="stat-card">
+                        <div class="stat-number">{education_count}</div>
+                        <div class="stat-label">Education Found</div>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
-                # Display results table
-                st.subheader("📋 Parsed Results")
+                st.markdown("<br>", unsafe_allow_html=True)
                 
-                # Create sortable/filterable dataframe
+                # Results table
+                st.markdown("""
+                <h3 style="color: #00d9ff; font-size: 1.5rem; margin-bottom: 20px;">📋 Parsed Resume Data</h3>
+                """, unsafe_allow_html=True)
+                
                 st.dataframe(
                     df_results,
                     use_container_width=True,
@@ -424,6 +553,10 @@ if uploaded_files:
                             "Email",
                             width="medium"
                         ),
+                        "Phone": st.column_config.TextColumn(
+                            "Phone",
+                            width="medium"
+                        ),
                         "Skills": st.column_config.TextColumn(
                             "Skills",
                             width="large"
@@ -431,21 +564,23 @@ if uploaded_files:
                     }
                 )
                 
-                st.markdown("---")
+                st.markdown("<br>", unsafe_allow_html=True)
                 
-                # Download Results
-                st.subheader("💾 Export Results")
+                # Export section
+                st.markdown("""
+                <h3 style="color: #00d9ff; font-size: 1.5rem; margin-bottom: 20px;">💾 Export Results</h3>
+                """, unsafe_allow_html=True)
                 
-                # Convert to CSV
+                # Create CSV
                 csv_buffer = io.StringIO()
                 df_results.to_csv(csv_buffer, index=False)
                 csv_data = csv_buffer.getvalue().encode()
                 
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns([2, 2, 1])
                 
                 with col1:
                     st.download_button(
-                        label="📥 Download as CSV",
+                        label="📥 Download CSV",
                         data=csv_data,
                         file_name="parsed_resumes.csv",
                         mime="text/csv",
@@ -453,7 +588,6 @@ if uploaded_files:
                     )
                 
                 with col2:
-                    # Excel export option
                     try:
                         with io.BytesIO() as excel_buffer:
                             with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
@@ -461,61 +595,117 @@ if uploaded_files:
                             excel_data = excel_buffer.getvalue()
                         
                         st.download_button(
-                            label="📊 Download as Excel",
+                            label="📊 Download Excel",
                             data=excel_data,
                             file_name="parsed_resumes.xlsx",
                             mime="application/vnd.ms-excel",
                             use_container_width=True
                         )
                     except Exception:
-                        st.info("Excel export requires openpyxl")
+                        st.info("ℹ️ Excel export requires openpyxl", icon="ℹ️")
+                
+                st.markdown("<br>", unsafe_allow_html=True)
             
             # Show errors if any
             if errors:
-                st.markdown("---")
-                st.warning(f"⚠️ {len(errors)} file(s) could not be processed:")
+                st.markdown(f"""
+                <div style="
+                    background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%);
+                    border: 1px solid rgba(239, 68, 68, 0.5);
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin-top: 20px;
+                ">
+                    <h3 style="color: #ef4444; margin: 0 0 10px 0;">⚠️ Processing Notes</h3>
+                    <p style="color: #a0aec0; margin: 0;"><span style="color: #ef4444; font-weight: 600;">{len(errors)}</span> file(s) could not be processed</p>
+                </div>
+                """, unsafe_allow_html=True)
+                
                 for error in errors:
                     st.caption(f"❌ {error}")
 
 else:
     # Empty state
-    st.info("👆 Upload PDF files to get started. You can upload multiple resumes at once.")
+    st.markdown("""
+    <div style="text-align: center; padding: 60px 20px;">
+        <h2 style="color: #a0aec0; font-size: 1.8rem; margin-bottom: 20px;">👆 Ready to get started?</h2>
+        <p style="color: #a0aec0; font-size: 1.1rem; margin-bottom: 40px;">Upload your first resume PDF above to begin AI-powered analysis</p>
+        
+        <div style="
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1) 0%, rgba(153, 69, 255, 0.1) 100%);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        ">
+            <h3 style="color: #00d9ff; margin-top: 0;">✨ What happens next?</h3>
+            <p style="text-align: left; color: #a0aec0; line-height: 1.8;">
+                <strong style="color: #00d9ff;">🔍 Smart Analysis:</strong> Our AI extracts critical data<br>
+                <strong style="color: #00d9ff;">⚡ Instant Processing:</strong> Results in seconds<br>
+                <strong style="color: #00d9ff;">📊 Rich Analytics:</strong> Comprehensive candidate insights<br>
+                <strong style="color: #00d9ff;">💾 Easy Export:</strong> Download as CSV or Excel
+            </p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     
-    # Example information
-    with st.expander("ℹ️ What information does this app extract?"):
+    with st.expander("❓ How to use this system"):
         st.markdown("""
-        **Candidate Information:**
-        - **Name**: Extracted using NLP (Named Entity Recognition)
-        - **Email**: Identified using regex pattern matching
-        - **Phone**: Extracted using regex pattern matching
+        ### 📋 Step-by-Step Guide
         
-        **Professional Information:**
-        - **Skills**: Matched against a database of 50+ technical and soft skills
-        - **Education**: Identifies degrees and educational institutions
+        **Step 1: Prepare Your Resumes**
+        - Ensure PDFs contain selectable text (not scanned images)
+        - Max 20 files per batch
+        - Recommended size: <2MB per file
         
-        **Resume Score:**
-        - Score from 0-100 based on:
-            - Name presence (20 points)
-            - Email presence (15 points)
-            - Phone presence (15 points)
-            - Education details (20 points)
-            - Skills count (30 points max)
+        **Step 2: Upload Files**
+        - Click the upload area
+        - Select PDF files
+        - You can upload multiple files at once
+        
+        **Step 3: Parse Data**
+        - Click the "Parse Resumes" button
+        - Watch the AI analyze your resumes
+        - Takes 2-5 seconds per resume
+        
+        **Step 4: Review Results**
+        - View extracted information in table
+        - Check analytics dashboard
+        - Note any extraction issues
+        
+        **Step 5: Export & Use**
+        - Download as CSV or Excel
+        - Use data for further processing
+        - Import into your ATS or database
+        
+        ### 🎯 What Gets Extracted
+        
+        | Field | Description |
+        |-------|-------------|
+        | **Name** | Candidate name via AI NER |
+        | **Email** | Contact email address |
+        | **Phone** | Contact phone number |
+        | **Skills** | Technical & soft skills |
+        | **Education** | Degrees & institutions |
+        | **Score** | AI-calculated resume quality |
+        
+        ### 🔧 Tips for Best Results
+        
+        ✅ Use high-quality PDF files  
+        ✅ Ensure text is selectable (PDFs have OCR)  
+        ✅ Include standard resume sections  
+        ✅ Use clear formatting and sections  
+        ✅ Process 2-5 files at a time for speed  
+        
         """)
 
-# Footer
-st.markdown("---")
-st.markdown(
-    """
-    <div style='text-align: center; color: #888; padding: 20px;'>
-        <p>🤖 AI Resume Parser v1.0 | Built with Streamlit, spaCy & pdfplumber</p>
-        <p style='font-size: 0.9rem;'>Process multiple resumes at once and export results</p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown("<br><br>", unsafe_allow_html=True)
 
-# Initialize session state
-if "parsed_resumes" not in st.session_state:
-    st.session_state.parsed_resumes = []
-if "errors" not in st.session_state:
-    st.session_state.errors = []
+# Footer
+st.markdown("""
+<div class="footer">
+    <div style="font-weight:700;color:#bfefff">AI Resume Parser</div>
+    <div style="margin-top:6px;color:var(--text-secondary)">Built with Streamlit • spaCy NLP • Designed for demos & portfolio showcases</div>
+</div>
+""", unsafe_allow_html=True)
